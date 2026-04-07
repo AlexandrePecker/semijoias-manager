@@ -24,7 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import Image from "next/image";
 
 interface ProductFormProps {
   categories: Category[];
@@ -266,7 +266,7 @@ export default function ProductForm({ categories, product }: ProductFormProps) {
           <div className="flex flex-wrap gap-2">
             {imageUrls.map((url) => (
               <div key={url} className="relative group">
-                <img
+                <Image
                   src={url}
                   alt="produto"
                   className="h-20 w-20 object-cover rounded-md border"

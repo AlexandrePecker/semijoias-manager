@@ -4,11 +4,9 @@ import {
   LayoutDashboard,
   Gem,
   ShoppingCart,
-  LogOut,
   Package,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import AdminSignOutButton from "@/components/admin/AdminSignOutButton";
 

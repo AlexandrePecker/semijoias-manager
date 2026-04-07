@@ -3,7 +3,6 @@ import { Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import type { Sale } from "@/types";
 import { buttonVariants } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import {
   Table,

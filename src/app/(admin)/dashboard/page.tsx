@@ -13,9 +13,14 @@ import type { MonthlyRevenue, TopProduct } from "@/types";
 async function getDashboardData() {
   const supabase = await createClient();
 
+  // Limit sales fetch to last 6 months to avoid full table scan (A1)
+  const sixMonthsAgo = new Date();
+  sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+
   const [
     { count: totalProducts },
     { count: activeProducts },
+    { count: totalSalesCount, data: totalRevenueData },
     { data: salesData },
   ] = await Promise.all([
     supabase
@@ -25,15 +30,21 @@ async function getDashboardData() {
       .from("products")
       .select("*", { count: "exact", head: true })
       .eq("active", true),
+    // All-time aggregates (count + sum) without loading full rows
+    supabase
+      .from("sales")
+      .select("total_price", { count: "exact" }),
+    // Last 6 months only — for charts
     supabase
       .from("sales")
       .select("total_price, sold_at, product_name")
+      .gte("sold_at", sixMonthsAgo.toISOString())
       .order("sold_at", { ascending: true }),
   ]);
 
   const totalRevenue =
-    salesData?.reduce((sum, s) => sum + Number(s.total_price), 0) ?? 0;
-  const totalSales = salesData?.length ?? 0;
+    totalRevenueData?.reduce((sum, s) => sum + Number(s.total_price), 0) ?? 0;
+  const totalSales = totalSalesCount ?? 0;
 
   // Monthly revenue for chart (last 6 months)
   const monthlyMap: Record<string, { revenue: number; sales: number }> = {};
@@ -99,7 +110,7 @@ export default async function DashboardPage() {
       label: "Total de Vendas",
       value: data.totalSales.toString(),
       icon: ShoppingCart,
-      sub: "pedidos registrados",
+      sub: "todas as vendas",
     },
     {
       label: "Produtos Ativos",

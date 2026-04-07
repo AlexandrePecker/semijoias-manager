@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
+import { revalidateCatalog } from "@/app/actions/revalidate";
 import { Button } from "@/components/ui/button";
 
 interface ToggleActiveButtonProps {
@@ -27,6 +28,7 @@ export default function ToggleActiveButton({ productId, active }: ToggleActiveBu
     if (error) {
       toast.error("Erro ao alterar status");
     } else {
+      await revalidateCatalog(productId);
       toast.success(active ? "Produto ocultado do catálogo" : "Produto visível no catálogo");
       router.refresh();
     }

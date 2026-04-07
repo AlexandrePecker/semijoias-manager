@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
+import { revalidateCatalog } from "@/app/actions/revalidate";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -33,6 +34,7 @@ export default function DeleteProductButton({ productId }: { productId: string }
       return;
     }
 
+    await revalidateCatalog(productId);
     toast.success("Produto excluído");
     setOpen(false);
     router.refresh();

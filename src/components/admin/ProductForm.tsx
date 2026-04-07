@@ -9,6 +9,7 @@ import { Loader2, X, Upload } from "lucide-react";
 
 import { productSchema, type ProductFormValues } from "@/lib/validations/product";
 import { createClient } from "@/lib/supabase/client";
+import { revalidateCatalog } from "@/app/actions/revalidate";
 import type { Category, Product } from "@/types";
 
 import { Button } from "@/components/ui/button";
@@ -69,17 +70,24 @@ export default function ProductForm({ categories, product }: ProductFormProps) {
       return;
     }
 
+    const ALLOWED_MIME = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+
     setUploading(true);
     const supabase = createClient();
     const newUrls: string[] = [];
 
     for (const file of Array.from(files)) {
+      if (!ALLOWED_MIME.includes(file.type)) {
+        toast.error(`${file.name}: tipo de arquivo não permitido (use JPG, PNG ou WebP)`);
+        continue;
+      }
       if (file.size > 5 * 1024 * 1024) {
         toast.error(`${file.name} é maior que 5MB`);
         continue;
       }
-      const ext = file.name.split(".").pop();
-      const path = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+      const ext = file.name.split(".").pop() ?? "jpg";
+      // Use crypto.randomUUID() for collision-free filenames
+      const path = `${crypto.randomUUID()}.${ext}`;
       const { error } = await supabase.storage
         .from(STORAGE_BUCKET)
         .upload(path, file, { upsert: false });
@@ -131,6 +139,7 @@ export default function ProductForm({ categories, product }: ProductFormProps) {
         setLoading(false);
         return;
       }
+      await revalidateCatalog(product!.id);
       toast.success("Produto atualizado com sucesso");
     } else {
       const { error } = await supabase.from("products").insert(payload);
@@ -139,6 +148,7 @@ export default function ProductForm({ categories, product }: ProductFormProps) {
         setLoading(false);
         return;
       }
+      await revalidateCatalog();
       toast.success("Produto cadastrado com sucesso");
     }
 

@@ -62,35 +62,45 @@ export default function SaleForm({ products }: SaleFormProps) {
   };
 
   const onSubmit = async (values: SaleFormValues) => {
-    if (!selectedProduct) return;
+    if (!selectedProduct) {
+      toast.error("Selecione um produto antes de registrar a venda");
+      return;
+    }
+
+    if (values.quantity > selectedProduct.stock) {
+      toast.error(
+        `Estoque insuficiente. Disponível: ${selectedProduct.stock} unidade(s)`
+      );
+      return;
+    }
+
     setLoading(true);
 
     const supabase = createClient();
     const totalPrice = values.quantity * values.unit_price;
 
-    const { error } = await supabase.from("sales").insert({
-      product_id: values.product_id,
-      product_name: selectedProduct.name,
-      quantity: values.quantity,
-      unit_price: values.unit_price,
-      total_price: totalPrice,
-      customer_name: values.customer_name || null,
-      customer_phone: values.customer_phone || null,
-      notes: values.notes || null,
-      sold_at: new Date().toISOString(),
+    // Atomic sale insert + stock decrement via DB function (prevents race conditions)
+    const { error } = await supabase.rpc("register_sale", {
+      p_product_id: values.product_id,
+      p_product_name: selectedProduct.name,
+      p_quantity: values.quantity,
+      p_unit_price: values.unit_price,
+      p_total_price: totalPrice,
+      p_customer_name: values.customer_name || null,
+      p_customer_phone: values.customer_phone || null,
+      p_notes: values.notes || null,
+      p_sold_at: new Date().toISOString(),
     });
 
     if (error) {
-      toast.error("Erro ao registrar venda");
+      // Surface DB-level stock/validation errors to the user
+      const message = error.message.includes("Estoque insuficiente")
+        ? error.message
+        : "Erro ao registrar venda. Tente novamente.";
+      toast.error(message);
       setLoading(false);
       return;
     }
-
-    // Decrement stock
-    await supabase
-      .from("products")
-      .update({ stock: Math.max(0, selectedProduct.stock - values.quantity) })
-      .eq("id", selectedProduct.id);
 
     toast.success("Venda registrada com sucesso!");
     router.push("/admin/vendas");

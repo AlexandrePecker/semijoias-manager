@@ -93,7 +93,7 @@ export default function ProductForm({ categories, product }: ProductFormProps) {
         .upload(path, file, { upsert: false });
 
       if (error) {
-        toast.error(`Erro ao fazer upload de ${file.name}`);
+        toast.error(`Erro ao fazer upload de ${file.name}: ${error.message}`);
         continue;
       }
 

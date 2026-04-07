@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, Package } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -9,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import WhatsAppButton from "@/components/catalog/WhatsAppButton";
+import ImageCarousel from "@/components/catalog/ImageCarousel";
 
 export const revalidate = 60;
 
@@ -33,8 +33,6 @@ export default async function ProductDetailPage({
 
   if (!product) notFound();
 
-  const mainImage = product.images[0] ?? null;
-
   return (
     <div className="container mx-auto px-4 py-8 max-w-4xl">
       <Link
@@ -49,13 +47,13 @@ export default async function ProductDetailPage({
         {/* Image Gallery */}
         <div className="space-y-3">
           <div className="aspect-square relative bg-muted rounded-xl overflow-hidden">
-            {mainImage ? (
-              <Image
-                src={mainImage}
+            {product.images.length > 0 ? (
+              <ImageCarousel
+                images={product.images}
                 alt={product.name}
-                fill
-                className="object-cover"
+                className="absolute inset-0 rounded-xl"
                 sizes="(max-width: 768px) 100vw, 50vw"
+                showDots
                 priority
               />
             ) : (
@@ -64,24 +62,6 @@ export default async function ProductDetailPage({
               </div>
             )}
           </div>
-          {product.images.length > 1 && (
-            <div className="grid grid-cols-4 gap-2">
-              {product.images.slice(1, 5).map((img, idx) => (
-                <div
-                  key={idx}
-                  className="aspect-square relative bg-muted rounded-md overflow-hidden"
-                >
-                  <Image
-                    src={img}
-                    alt={`${product.name} ${idx + 2}`}
-                    fill
-                    className="object-cover"
-                    sizes="80px"
-                  />
-                </div>
-              ))}
-            </div>
-          )}
         </div>
 
         {/* Product Info */}
